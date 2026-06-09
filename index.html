@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constructor de Diagrama Circular - Modo Sandbox</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Nunito:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f5f6fa;
+            color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #8e44ad;
+            font-family: 'Comic Neue', cursive;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* --- SECCIÓN DATOS --- */
+        .data-section {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #3498db;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            background: white;
+        }
+
+        th, td { border: 1px solid #bdc3c7; padding: 10px; text-align: center; }
+        th { background-color: #3498db; color: white; font-weight: bold; }
+
+        input[type="text"], input[type="number"] {
+            width: 90%; padding: 8px; border: 1px solid #ccc;
+            border-radius: 4px; font-family: 'Nunito', sans-serif; font-size: 14px;
+        }
+
+        .btn-group { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+        button {
+            padding: 10px 20px; font-size: 15px; border: none; border-radius: 8px;
+            cursor: pointer; background-color: #2ecc71; color: white; font-weight: bold;
+            transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        button:disabled { background-color: #bdc3c7; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-add { background-color: #f39c12; }
+        .btn-start { background-color: #8e44ad; font-size: 18px; padding: 15px 30px; }
+        .btn-check { background-color: #e74c3c; width: 100%; font-size: 18px; margin-top: 10px; padding: 15px; }
+
+        /* --- SECCIÓN SIMULADOR --- */
+        .sim-section {
+            display: none; flex-direction: column; align-items: center;
+            background: #ffffff; padding: 20px; border-radius: 10px; border: 2px dashed #bdc3c7;
+        }
+
+        .canvas-wrapper {
+            position: relative; margin: 20px 0; background-color: #fafafa;
+            border-radius: 5px; box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            cursor: crosshair;
+        }
+
+        canvas { display: block; touch-action: none; }
+
+        .instruction-box {
+            background-color: #fff3e0; border-left: 4px solid #f39c12; padding: 15px;
+            border-radius: 0 8px 8px 0; font-size: 16px; color: #d35400; width: 100%;
+            box-sizing: border-box; line-height: 1.5; text-align: center;
+        }
+
+        .highlight-angle {
+            font-size: 20px; font-weight: 900; color: #e74c3c; background: white;
+            padding: 2px 8px; border-radius: 4px; border: 1px solid #e74c3c;
+        }
+
+        .feedback-msg {
+            font-size: 16px; font-weight: bold; text-align: center; margin-top: 15px;
+            padding: 10px; border-radius: 8px; display: none; width: 100%;
+        }
+        
+        .feedback-msg.correct { background-color: #eafaf1; color: #27ae60; border: 1px solid #27ae60; display: block; }
+        .feedback-msg.incorrect { background-color: #fdedec; color: #e74c3c; border: 1px solid #e74c3c; display: block; }
+
+        .disclaimer {
+            font-size: 11px; color: #7f8fa6; text-align: center; margin-top: 25px;
+            padding-top: 15px; border-top: 1px solid #bdc3c7; max-width: 800px; line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Constructor de Diagrama Circular</h1>
+
+    <div class="container">
+        
+        <!-- SECCIÓN 1: DATOS Y CÁLCULO -->
+        <div class="data-section" id="section-data">
+            <h3 style="margin-top:0; color:#2c3e50;">1. Ingresa los Datos</h3>
+            <p style="font-size:14px; margin-bottom:15px;">Llena la tabla con las variables y su frecuencia. Al calcular, hallaremos el ángulo usando la fórmula: <b>(Frecuencia ÷ Total) × 360°</b>.</p>
+            
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Variable</th>
+                        <th>Frecuencia Absoluta</th>
+                        <th>Cálculo del Ángulo</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td><input type="text" class="var-name" value="Perros"></td>
+                        <td><input type="number" class="var-freq" min="1" value="15"></td>
+                        <td class="var-calc" style="color:#7f8c8d;">-</td>
+                    </tr>
+                    <tr>
+                        <td><input type="text" class="var-name" value="Gatos"></td>
+                        <td><input type="number" class="var-freq" min="1" value="10"></td>
+                        <td class="var-calc" style="color:#7f8c8d;">-</td>
+                    </tr>
+                    <tr>
+                        <td><input type="text" class="var-name" value="Aves"></td>
+                        <td><input type="number" class="var-freq" min="1" value="5"></td>
+                        <td class="var-calc" style="color:#7f8c8d;">-</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr style="background:#ecf0f1; font-weight:bold;">
+                        <td style="text-align:right;">TOTAL:</td>
+                        <td id="total-freq">-</td>
+                        <td id="total-deg">360°</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="btn-group">
+                <button class="btn-add" onclick="agregarFila()">+ Añadir Fila</button>
+                <button onclick="calcularAngulos()">🔢 Calcular Ángulos</button>
+                <button class="btn-start" id="btn-iniciar" onclick="iniciarSimulacion()" disabled>📏 Iniciar Dibujo (Sandbox)</button>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: SIMULADOR DE DIBUJO -->
+        <div class="sim-section" id="section-sim">
+            <div class="instruction-box" id="sim-instructions">
+                Cargando transportador...
+            </div>
+
+            <div class="canvas-wrapper">
+                <canvas id="canvasSim" width="600" height="600"></canvas>
+            </div>
+
+            <div id="feedback-area" class="feedback-msg"></div>
+            <button class="btn-check" id="btn-verificar" onclick="verificarTrazo()">Verificar y Trazar</button>
+        </div>
+
+    </div>
+
+    <div class="disclaimer">
+        Diseñado y generado con inteligencia artificial de forma exclusiva como herramienta de diseño (Anfemeac Producciones), sin integrarla como componente funcional interactivo interno.
+    </div>
+
+    <script>
+        let datos = [];
+        let totalFreq = 0;
+        let coloresPastel = ["#FF9F43", "#341f97", "#ee5253", "#10ac84", "#0abde3", "#5f27cd", "#ff9ff3", "#feca57"];
+
+        const canvas = document.getElementById('canvasSim');
+        const ctx = canvas.getContext('2d');
+        const CX = canvas.width / 2;
+        const CY = canvas.height / 2;
+        const RADIO_PIE = 140;
+        const RADIO_TRANS = 220;
+        const RADIO_HANDLE = 160; // Radio donde se arrastra el lápiz
+
+        let indiceActual = 0;
+        let isSimFinished = false;
+        
+        let lastAngle = -Math.PI / 2; // Arriba (12 en punto)
+        let protRotation = 0; // Rotación del transportador
+        let userAngle = -Math.PI / 2; // Dónde está el lápiz del usuario
+        
+        let isDraggingProt = false;
+        let isDraggingLine = false;
+        let protStartRot = 0;
+        let mouseStartAngle = 0;
+
+        function agregarFila() {
+            let tbody = document.getElementById('tableBody');
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" class="var-name" placeholder="Ej: Variable"></td>
+                <td><input type="number" class="var-freq" min="1"></td>
+                <td class="var-calc" style="color:#7f8c8d;">-</td>
+            `;
+            tbody.appendChild(tr);
+            document.getElementById('btn-iniciar').disabled = true;
+        }
+
+        function calcularAngulos() {
+            datos = [];
+            totalFreq = 0;
+            let names = document.querySelectorAll('.var-name');
+            let freqs = document.querySelectorAll('.var-freq');
+            let calcs = document.querySelectorAll('.var-calc');
+
+            for (let i = 0; i < freqs.length; i++) {
+                let f = parseInt(freqs[i].value);
+                if (!isNaN(f) && f > 0) totalFreq += f;
+            }
+
+            if (totalFreq === 0) {
+                alert("Ingresa al menos una frecuencia válida mayor a 0."); return;
+            }
+
+            document.getElementById('total-freq').innerText = totalFreq;
+
+            let degAcumulado = 0; 
+            for (let i = 0; i < names.length; i++) {
+                let n = names[i].value.trim() || `Variable ${i+1}`;
+                let f = parseInt(freqs[i].value);
+                
+                if (!isNaN(f) && f > 0) {
+                    let proporcion = f / totalFreq;
+                    let gradosRaw = proporcion * 360;
+                    let gradosInt = Math.round(gradosRaw);
+
+                    if (i === names.length - 1 || i === Array.from(freqs).findLastIndex(el => parseInt(el.value)>0)) {
+                        gradosInt = 360 - degAcumulado;
+                    }
+
+                    degAcumulado += gradosInt;
+                    calcs[i].innerHTML = `(${f} ÷ ${totalFreq}) × 360 = <b>${gradosInt}°</b>`;
+                    calcs[i].style.color = "#2c3e50";
+
+                    datos.push({ nombre: n, frecuencia: f, grados: gradosInt, color: coloresPastel[i % coloresPastel.length] });
+                }
+            }
+            document.getElementById('btn-iniciar').disabled = false;
+        }
+
+        function iniciarSimulacion() {
+            document.getElementById('section-sim').style.display = 'flex';
+            document.getElementById('btn-iniciar').disabled = true;
+            document.getElementById('section-sim').scrollIntoView({ behavior: 'smooth' });
+
+            indiceActual = 0;
+            isSimFinished = false;
+            lastAngle = -Math.PI / 2;
+            protRotation = lastAngle; // Alinear el cero del transportador con la primera línea
+            userAngle = lastAngle; // Empezar el lápiz en la línea
+
+            document.getElementById('btn-verificar').style.display = 'block';
+            document.getElementById('feedback-area').style.display = 'none';
+            
+            actualizarInstrucciones();
+            dibujarEscena();
+        }
+
+        function actualizarInstrucciones() {
+            let infoBox = document.getElementById('sim-instructions');
+            if (indiceActual < datos.length) {
+                let d = datos[indiceActual];
+                infoBox.innerHTML = `<b>Paso 1:</b> Gira el transportador arrastrándolo desde el borde para que el <b style="color:#2980b9;">0° coincida con la línea base negra</b>.<br>
+                <b>Paso 2:</b> Mueve el <b style="color:#e74c3c;">lápiz rojo</b> para medir exactamente <span class="highlight-angle">${d.grados}°</span> para la variable <b>${d.nombre}</b>.`;
+            } else {
+                infoBox.innerHTML = `¡GRÁFICO COMPLETADO! 🎉<br>Has construido manualmente el diagrama circular.`;
+                document.getElementById('btn-verificar').style.display = 'none';
+                isSimFinished = true;
+            }
+        }
+
+        // --- INTERACCIÓN CON EL RATÓN ---
+        function getMousePos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: evt.clientX - rect.left,
+                y: evt.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (isSimFinished) return;
+            let m = getMousePos(e);
+            let dx = m.x - CX;
+            let dy = m.y - CY;
+            let dist = Math.hypot(dx, dy);
+            let mouseAng = Math.atan2(dy, dx);
+
+            // 1. Chequear si hace clic cerca del "Lápiz" (Handle rojo)
+            let hx = CX + Math.cos(userAngle) * RADIO_HANDLE;
+            let hy = CY + Math.sin(userAngle) * RADIO_HANDLE;
+            let distToHandle = Math.hypot(m.x - hx, m.y - hy);
+
+            if (distToHandle < 30 || (dist > 140 && dist < 180)) { 
+                // Clic en el handle rojo o en el anillo intermedio para mover el lápiz
+                isDraggingLine = true;
+            } else if (dist > 180 && dist <= 260) {
+                // Clic en el anillo exterior (Transportador) para girarlo
+                isDraggingProt = true;
+                mouseStartAngle = mouseAng;
+                protStartRot = protRotation;
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isSimFinished) return;
+            if (!isDraggingLine && !isDraggingProt) return;
+
+            let m = getMousePos(e);
+            let dx = m.x - CX;
+            let dy = m.y - CY;
+            let mouseAng = Math.atan2(dy, dx);
+
+            if (isDraggingLine) {
+                userAngle = mouseAng;
+            } else if (isDraggingProt) {
+                let deltaAng = mouseAng - mouseStartAngle;
+                protRotation = protStartRot + deltaAng;
+            }
+            dibujarEscena();
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingLine = false;
+            isDraggingProt = false;
+        });
+
+        // --- VALIDACIÓN ---
+        function verificarTrazo() {
+            if (indiceActual >= datos.length) return;
+            
+            let d = datos[indiceActual];
+            let targetDeg = d.grados;
+
+            // Calcular diferencia entre la línea que dibujó el usuario y la línea base
+            let diffRad = userAngle - lastAngle;
+            let diffDeg = (diffRad * 180 / Math.PI) % 360;
+            if (diffDeg < 0) diffDeg += 360;
+
+            // Permitir un pequeño margen de error manual (± 3 grados)
+            let error = Math.abs(diffDeg - targetDeg);
+            let errorInvertido = Math.abs((360 - diffDeg) - targetDeg); // Por si midió al revés
+
+            let fb = document.getElementById('feedback-area');
+
+            if (error <= 3 || errorInvertido <= 3) {
+                // Éxito
+                fb.innerHTML = `¡Excelente medición! Trazaste ${Math.round(diffDeg)}° (Objetivo: ${targetDeg}°).`;
+                fb.className = "feedback-msg correct";
+                
+                // Fijar el sector
+                lastAngle = lastAngle + (targetDeg * Math.PI / 180); 
+                indiceActual++;
+                
+                // Preparar transportador para el siguiente
+                protRotation = lastAngle;
+                userAngle = lastAngle;
+                
+                actualizarInstrucciones();
+                dibujarEscena();
+                
+                setTimeout(() => { fb.style.display = 'none'; }, 3000);
+            } else {
+                // Error
+                fb.innerHTML = `Mala medición. Trazaste aproximadamente ${Math.round(diffDeg)}°, pero el objetivo es ${targetDeg}°. ¡Mueve el transportador y ajusta el lápiz!`;
+                fb.className = "feedback-msg incorrect";
+            }
+        }
+
+        // --- MOTOR DE DIBUJO ---
+        function dibujarEscena() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Dibujar Sectores ya trazados
+            let startAng = -Math.PI / 2;
+            for (let i = 0; i < indiceActual; i++) {
+                let d = datos[i];
+                let endAng = startAng + (d.grados * Math.PI / 180);
+
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                ctx.arc(CX, CY, RADIO_PIE, startAng, endAng);
+                ctx.closePath();
+                ctx.fillStyle = d.color;
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                let midAng = (startAng + endAng) / 2;
+                let tx = CX + Math.cos(midAng) * (RADIO_PIE * 0.6);
+                let ty = CY + Math.sin(midAng) * (RADIO_PIE * 0.6);
+                
+                ctx.font = "bold 14px Nunito";
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(d.nombre, tx, ty);
+                ctx.font = "12px Nunito";
+                ctx.fillText(`${Math.round((d.frecuencia/totalFreq)*100)}%`, tx, ty + 15);
+
+                startAng = endAng;
+            }
+
+            // Círculo base blanco
+            ctx.beginPath();
+            ctx.arc(CX, CY, RADIO_PIE, 0, Math.PI * 2);
+            ctx.strokeStyle = "#bdc3c7";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            if (!isSimFinished) {
+                // 2. Dibujar Transportador Circular (360°)
+                ctx.save();
+                ctx.translate(CX, CY);
+                ctx.rotate(protRotation);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, RADIO_TRANS, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(52, 152, 219, 0.15)"; // Azul transparente plástico
+                ctx.fill();
+                ctx.strokeStyle = "#2980b9";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Marcas del transportador
+                ctx.fillStyle = "#2c3e50";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                
+                for (let a = 0; a < 360; a += 5) {
+                    let r = a * Math.PI / 180;
+                    let isTen = (a % 10 === 0);
+                    
+                    let x1 = Math.cos(r) * RADIO_TRANS;
+                    let y1 = Math.sin(r) * RADIO_TRANS;
+                    let x2 = Math.cos(r) * (RADIO_TRANS - (isTen ? 15 : 8));
+                    let y2 = Math.sin(r) * (RADIO_TRANS - (isTen ? 15 : 8));
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.lineWidth = isTen ? 2 : 1;
+                    ctx.strokeStyle = "#2c3e50";
+                    ctx.stroke();
+
+                    // Números cada 10 grados
+                    if (isTen) {
+                        let tx = Math.cos(r) * (RADIO_TRANS - 25);
+                        let ty = Math.sin(r) * (RADIO_TRANS - 25);
+                        ctx.save();
+                        ctx.translate(tx, ty);
+                        ctx.rotate(r + Math.PI/2); // Rotar texto para que siga la curva
+                        ctx.font = "10px Arial";
+                        ctx.fillText(a.toString(), 0, 0);
+                        ctx.restore();
+                    }
+                }
+                
+                // Línea del cero resaltada en el transportador
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(RADIO_TRANS, 0);
+                ctx.strokeStyle = "#2980b9";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                ctx.restore();
+
+                // 3. Dibujar la Línea Base Fija Actual (De donde parten a medir)
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                let bX = CX + Math.cos(lastAngle) * RADIO_PIE;
+                let bY = CY + Math.sin(lastAngle) * RADIO_PIE;
+                ctx.lineTo(bX, bY);
+                ctx.strokeStyle = "#2c3e50";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // 4. Dibujar la Línea del Lápiz (Usuario)
+                ctx.beginPath();
+                ctx.moveTo(CX, CY);
+                let uX = CX + Math.cos(userAngle) * RADIO_HANDLE;
+                let uY = CY + Math.sin(userAngle) * RADIO_HANDLE;
+                ctx.lineTo(uX, uY);
+                ctx.strokeStyle = "#e74c3c";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Handle del Lápiz
+                ctx.beginPath();
+                ctx.arc(uX, uY, 12, 0, Math.PI * 2);
+                ctx.fillStyle = "#e74c3c";
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Dibujar arco de medición indicando lo que está midiendo
+                let diffRad = userAngle - lastAngle;
+                let diffDeg = (diffRad * 180 / Math.PI) % 360;
+                if (diffDeg < 0) diffDeg += 360;
+                
+                ctx.beginPath();
+                ctx.arc(CX, CY, 40, lastAngle, userAngle, false);
+                ctx.strokeStyle = "rgba(231, 76, 60, 0.6)";
+                ctx.lineWidth = 20;
+                ctx.stroke();
+            }
+            
+            // Punto central
+            ctx.beginPath();
+            ctx.arc(CX, CY, 6, 0, Math.PI * 2);
+            ctx.fillStyle = "#2c3e50";
+            ctx.fill();
+        }
+
+    </script>
+</body>
+</html>
